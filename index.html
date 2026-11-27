@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>RE:MAIN:D 키워드 조합기</title>
+  <style>
+  :root {
+    --c-bg: #f4f6fb;
+    --c-surface: #ffffff;
+    --c-line: #dfe4ee;
+    --c-text: #172033;
+    --c-muted: #6b7485;
+    --c-primary: #2563eb;
+    --c-primary-dark: #1d4fd0;
+    --c-primary-soft: #e8efff;
+    --c-ok: #0f8a5f;
+    --c-ok-soft: #e6f6ef;
+    --c-warn: #b45309;
+    --c-warn-soft: #fff4e5;
+    --c-error: #c0262d;
+    --c-error-soft: #fdecec;
+    --radius: 12px;
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--c-bg); color: var(--c-text); font: 14px/1.5 var(--font); }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  h1 small { display: block; font-size: 12px; font-weight: 500; color: var(--c-muted); letter-spacing: 0; }
+  h2 { margin: 0; font-size: 15px; }
+  .hint { font-size: 12px; font-weight: 500; color: var(--c-muted); }
+  /* 브랜드 */
+  .brand-bar { background: #fff; border-bottom: 1px solid var(--c-line); }
+  .brand-inner { max-width: 1080px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: baseline; gap: 10px; }
+  .brand-logo { font-size: 20px; font-weight: 800; letter-spacing: 0.02em; color: #111827; }
+  .brand-divider { color: #c4cad6; font-weight: 300; font-size: 18px; }
+  .brand-product { font-size: 18px; font-weight: 800; color: #111827; }
+  .lead { margin: 6px 0 10px; color: var(--c-muted); }
+  .lead b { color: var(--c-text); }
+  .steps { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; font-weight: 700; color: var(--c-muted); }
+  .steps li { display: inline-flex; align-items: center; gap: 6px; }
+  .steps span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c-primary); color: #fff; font-size: 11px; }
+  .foot { max-width: 1080px; margin: 0 auto; padding: 0 16px 28px; font-size: 12px; color: var(--c-muted); }
+
+  .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .store { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .store input { width: 220px; }
+  input[type="text"], textarea {
+    font: inherit; color: inherit; border: 1px solid var(--c-line); border-radius: 8px; background: #fff; padding: 8px 10px;
+  }
+  input[type="text"]:focus, textarea:focus { outline: 2px solid var(--c-primary-soft); border-color: var(--c-primary); }
+
+  /* 탭 */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--c-line); margin-bottom: 14px; }
+  .tab {
+    font: inherit; font-weight: 700; color: var(--c-muted); background: none; border: 0; padding: 10px 16px;
+    border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; border-radius: 8px 8px 0 0;
+  }
+  .tab:hover { color: var(--c-text); background: #eceff6; }
+  .tab[aria-selected="true"] { color: var(--c-primary); border-bottom-color: var(--c-primary); background: var(--c-surface); }
+  .tab:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+  .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .head-actions { display: flex; gap: 12px; }
+  .link { font: inherit; font-size: 13px; color: var(--c-muted); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--c-primary); }
+
+  /* 키워드 입력 */
+  .groups { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 14px; }
+  .group label { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
+  .group label span { font-weight: 500; color: var(--c-muted); font-size: 12px; }
+  .group b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 6px; background: var(--c-primary-soft); color: var(--c-primary); font-size: 12px; }
+  .group textarea { width: 100%; height: 130px; resize: vertical; }
+
+  /* 조합 규칙 */
+  .rule-line { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: start; padding: 8px 0; }
+  .rule-label { font-size: 12px; font-weight: 700; color: var(--c-muted); padding-top: 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pair-grid { display: grid; grid-template-columns: repeat(var(--pair-cols, 5), minmax(0, 1fr)); gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--c-line);
+    border-radius: 999px; background: #fff; cursor: pointer; user-select: none; transition: background .12s, border-color .12s;
+  }
+  .pair-grid .chip { border-radius: 8px; }
+  .chip:hover { border-color: var(--c-primary); }
+  .chip:has(input:checked) { background: var(--c-primary-soft); border-color: var(--c-primary); color: var(--c-primary); font-weight: 700; }
+  .chip:focus-within { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+  .chip input { margin: 0; accent-color: var(--c-primary); }
+  .chip small { font-weight: 500; color: var(--c-muted); }
+  .chip .remove { border: 0; background: none; color: var(--c-muted); cursor: pointer; padding: 0 0 0 2px; font-size: 15px; line-height: 1; }
+  .custom-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .custom-add input { width: 140px; }
+  .more { margin-top: 6px; border-top: 1px dashed var(--c-line); padding-top: 8px; }
+  .more summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--c-primary); padding: 4px 0; list-style: none; }
+  .more summary::before { content: "▸ "; }
+  .more[open] summary::before { content: "▾ "; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more-body { padding-top: 4px; }
+
+  .btn {
+    font: inherit; font-weight: 700; border: 1px solid var(--c-line); background: #fff; color: var(--c-text);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; transition: transform .08s, background .12s;
+  }
+  .btn:hover { background: #f7f9fd; }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+  .btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: #fff; padding: 11px 22px; font-size: 15px; }
+  .btn-primary:hover { background: var(--c-primary-dark); }
+  .btn[disabled] { opacity: .55; cursor: wait; }
+
+  /* 다운로드 */
+  .output { display: grid; grid-template-columns: auto 1fr; gap: 16px 24px; align-items: center; }
+  .segmented { display: flex; gap: 0; border: 0; padding: 0; margin: 0; }
+  .segmented legend { font-size: 12px; font-weight: 700; color: var(--c-muted); margin-bottom: 6px; padding: 0; }
+  .segmented label { cursor: pointer; }
+  .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+  .segmented span {
+    display: flex; flex-direction: column; min-width: 120px; padding: 9px 16px; border: 1px solid var(--c-line); background: #fff;
+    font-size: 12px; color: var(--c-muted); transition: background .12s, border-color .12s;
+  }
+  .segmented span b { font-size: 16px; color: var(--c-text); }
+  .segmented label:first-of-type span { border-radius: 10px 0 0 10px; }
+  .segmented label:last-of-type span { border-radius: 0 10px 10px 0; border-left: 0; }
+  .segmented input:checked + span { background: var(--c-primary-soft); border-color: var(--c-primary); color: var(--c-primary); }
+  .segmented input:checked + span b { color: var(--c-primary); }
+  .segmented input:focus-visible + span { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+  .output-side { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .options { display: flex; flex-wrap: wrap; gap: 14px; }
+  .options label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .run { display: flex; align-items: center; gap: 12px; }
+  .estimate { color: var(--c-muted); font-size: 13px; }
+  .estimate b { color: var(--c-text); }
+  .status { grid-column: 1 / -1; padding: 10px 12px; border-radius: 8px; display: none; }
+  .status.show { display: block; }
+  .status.ok { background: var(--c-ok-soft); color: var(--c-ok); }
+  .status.warn { background: var(--c-warn-soft); color: var(--c-warn); }
+  .status.error { background: var(--c-error-soft); color: var(--c-error); }
+  .status a { color: inherit; font-weight: 700; }
+
+  @media (max-width: 760px) {
+    .groups { grid-template-columns: 1fr 1fr; }
+    .pair-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rule-line { grid-template-columns: 1fr; gap: 4px; }
+    .output { grid-template-columns: 1fr; }
+  }
+</style>
+
+</head>
+<body data-owner-token="">
+<div class="brand-bar">
+  <div class="brand-inner">
+    <span class="brand-logo">RE:MAIN:D</span>
+    <span class="brand-divider" aria-hidden="true">|</span>
+    <span class="brand-product">키워드 조합기</span>
+  </div>
+</div>
+<main>
+  <header class="top">
+    <div>
+      <h1>매장 키워드, 조합 한 번으로 광고 세팅까지</h1>
+      <p class="lead">지역 · 메뉴 · 목적 키워드를 조합해 <b>플레이스 태그용 50개</b> · <b>파워링크용 1000개</b> 묶음을 엑셀로 바로 받습니다.</p>
+      <ol class="steps">
+        <li><span>1</span>키워드 입력</li>
+        <li><span>2</span>조합 선택</li>
+        <li><span>3</span>엑셀 다운로드</li>
+      </ol>
+    </div>
+    <div class="store">
+      <label for="storeName">매장명</label>
+      <input id="storeName" type="text" maxlength="50" placeholder="예) 분당 카페슈샤">
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="조합 유형" id="tabs"></nav>
+
+  <section class="card" aria-label="키워드 입력">
+    <div class="card-head">
+      <h2>키워드 입력 <span class="hint">줄바꿈 또는 쉼표로 구분</span></h2>
+      <button class="link" type="button" data-action="reset-inputs">입력 초기화</button>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="card" aria-label="조합 규칙">
+    <div class="card-head">
+      <h2>조합 규칙 <span class="hint" id="ruleCount"></span></h2>
+      <div class="head-actions">
+        <button class="link" type="button" data-action="defaults">기본값</button>
+        <button class="link" type="button" data-action="clear">전체해제</button>
+      </div>
+    </div>
+
+    <div class="rule-line">
+      <span class="rule-label">추천</span>
+      <div class="chips" id="recommendedRules"></div>
+    </div>
+
+    <div class="rule-line">
+      <span class="rule-label">직접 추가</span>
+      <div class="custom-add">
+        <input id="customRule" type="text" placeholder="예) 1+3+2" aria-label="추가할 조합 규칙">
+        <button class="btn" type="button" data-action="add-custom">추가</button>
+        <span class="hint">그룹 번호를 + 로 연결 (최대 4개)</span>
+      </div>
+    </div>
+
+    <details class="more" id="moreRules">
+      <summary>더보기 · 단일 / 2가지 / 3가지 조합 전체</summary>
+      <div class="more-body">
+        <div class="rule-line"><span class="rule-label">단일</span><div class="chips" id="singleRules"></div></div>
+        <div class="rule-line"><span class="rule-label">2가지</span><div class="pair-grid" id="pairRules"></div></div>
+        <div class="rule-line"><span class="rule-label">3가지</span><div class="chips" id="tripleRules"></div></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card output" aria-label="다운로드">
+    <fieldset class="segmented">
+      <legend>묶음 단위</legend>
+      <label><input type="radio" name="chunkSize" value="50" checked><span><b>50개씩</b>태그용</span></label>
+      <label><input type="radio" name="chunkSize" value="1000"><span><b>1000개씩</b>파워링크용</span></label>
+    </fieldset>
+    <div class="output-side">
+      <div class="options">
+        <label><input id="removeSpaces" type="checkbox" checked> 키워드 사이 공백 제거</label>
+        <label><input id="dedupe" type="checkbox" checked> 중복 제거</label>
+        <label id="saveToSheetLabel"><input id="saveToSheet" type="checkbox" checked> 구글시트에도 저장</label>
+      </div>
+      <div class="run">
+        <span class="estimate" id="estimate"></span>
+        <button class="btn btn-primary" id="runButton" type="button" data-action="download">엑셀 다운로드</button>
+      </div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+</main>
+<footer class="foot">RE:MAIN:D · 매장 마케팅 운영 파트너</footer>
+
+<script>
+// KC-PRESETS-START
+// 탭(프리셋)별 그룹 이름 · 기본 키워드 · 추천 조합 · 처음 체크할 조합
+var KC_PRESETS = [
+  {
+    id: "brand",
+    title: "대표키워드 · 파워링크 광고용",
+    groups: [
+      { name: "지역/장소", example: "예시)\n성수동\n성수역\n뚝섬", keywords: [] },
+      { name: "수식어", example: "예시)\n근처\n가까운\n인근", keywords: [] },
+      { name: "메뉴", example: "예시)\n제철스시\n메로구이\n오마카세", keywords: [] },
+      { name: "특수", example: "예시)\n이자카야\n술집\n배달", keywords: [] },
+      { name: "단독", example: "예시)\n성수역1번출구\n성수역4번출구", keywords: [] },
+      { name: "목표", example: "예시)\n광명곱창\n광명맛집\n광명저녁추천", keywords: [] },
+    ],
+    recommended: ["1+3", "1+4", "1+2", "2+3", "2+4", "5+3", "5+4", "1+2+3"],
+    defaults: ["1+2", "1+3", "1+4", "2+3", "2+4", "5+3", "5+4"],
+  },
+  {
+    id: "group-order",
+    title: "단체주문 · 대량",
+    groups: [
+      {
+        name: "대상",
+        example: "예시)\n회사\n기업\n직장인",
+        keywords: ["회사", "기업", "직장", "직장인", "직원", "사업장", "산업단지", "물류센터", "건설현장", "연구소", "공공기관", "공기업", "군부대", "경찰서"],
+      },
+      { name: "단체/대량", example: "예시)\n단체\n대량", keywords: ["단체", "대량", "단체예약", "대량구매", "단체구매"] },
+      { name: "주문방식", example: "예시)\n배달\n포장", keywords: ["배달", "포장", "주문", "납품", "예약", "예약주문", "사전주문", "배송"] },
+      { name: "상품/용도", example: "예시)\n간식\n도시락", keywords: ["간식", "식사", "점심", "도시락", "답례품", "선물", "기념품", "간식세트"] },
+      // 5·6은 매장마다 직접 채우는 칸
+      { name: "매장 지역", example: "매장에 맞게 입력\n예시)\n판교\n분당\n정자동", keywords: [] },
+      { name: "매장 메뉴/상품", example: "매장에 맞게 입력\n예시)\n샌드위치\n커피\n쿠키", keywords: [] },
+    ],
+    recommended: ["1+3", "1+4", "2+3", "2+4", "4+3", "5+4+3", "5+6+3", "6+2+3", "1+2+3", "1+4+3"],
+    defaults: ["1+3", "1+4", "2+3", "2+4", "4+3", "5+4+3", "6+2+3"],
+  },
+];
+// KC-PRESETS-END
+</script>
+
+<script>
+// KC-LOGIC-START
+var KC = (function () {
+  var MAX_RULE_LENGTH = 4;
+  var MAX_KEYWORDS = 50000;
+
+  function parseKeywords(text) {
+    return String(text || "")
+      .split(/\r?\n|,/)
+      .map(function (keyword) { return keyword.replace(/\s+/g, " ").trim(); })
+      .filter(Boolean);
+  }
+
+  // "1+2+3" -> [1, 2, 3]. 그룹 번호가 범위를 벗어나거나 중복이면 null.
+  function parseRule(rule, groupCount) {
+    var parts = String(rule || "").replace(/\s/g, "").split("+");
+    if (parts.length < 1 || parts.length > MAX_RULE_LENGTH) return null;
+    var indexes = parts.map(Number);
+    var isValid = indexes.every(function (n) {
+      return Number.isInteger(n) && n >= 1 && n <= groupCount;
+    });
+    var isUnique = new Set(indexes).size === indexes.length;
+    return isValid && isUnique ? indexes : null;
+  }
+
+  function normalizeRule(rule, groupCount) {
+    var indexes = parseRule(rule, groupCount);
+    return indexes ? indexes.join("+") : null;
+  }
+
+  function singleRules(groupCount) {
+    var rules = [];
+    for (var a = 1; a <= groupCount; a += 1) rules.push(String(a));
+    return rules;
+  }
+
+  // 순서가 다른 2가지 조합 전부 (1+2, 2+1 …)
+  function pairRules(groupCount) {
+    var rules = [];
+    for (var a = 1; a <= groupCount; a += 1) {
+      for (var b = 1; b <= groupCount; b += 1) {
+        if (a !== b) rules.push(a + "+" + b);
+      }
+    }
+    return rules;
+  }
+
+  // 3가지 조합은 번호 오름차순만 (다른 순서는 직접 추가)
+  function tripleRules(groupCount) {
+    var rules = [];
+    for (var a = 1; a <= groupCount; a += 1) {
+      for (var b = a + 1; b <= groupCount; b += 1) {
+        for (var c = b + 1; c <= groupCount; c += 1) rules.push(a + "+" + b + "+" + c);
+      }
+    }
+    return rules;
+  }
+
+  function joinParts(parts, removeSpaces) {
+    var joined = parts.join(" ").replace(/\s+/g, " ").trim();
+    return removeSpaces ? joined.replace(/\s/g, "") : joined;
+  }
+
+  // groups: { 1: ["성수동"], 2: ["근처"], ... }
+  // 반환: { keywords, truncated, invalidRules }
+  function buildCombinations(groups, rules, options) {
+    var opts = options || {};
+    var groupCount = opts.groupCount || Object.keys(groups).length;
+    var removeSpaces = opts.removeSpaces !== false;
+    var dedupe = opts.dedupe !== false;
+    var limit = opts.limit || MAX_KEYWORDS;
+    var keywords = [];
+    var seen = new Set();
+    var invalidRules = [];
+    var truncated = false;
+
+    rules.forEach(function (rule) {
+      var indexes = parseRule(rule, groupCount);
+      if (!indexes) {
+        invalidRules.push(rule);
+        return;
+      }
+      var combine = function (depth, parts) {
+        if (truncated) return;
+        if (depth === indexes.length) {
+          var keyword = joinParts(parts, removeSpaces);
+          if (!keyword || (dedupe && seen.has(keyword))) return;
+          if (keywords.length >= limit) {
+            truncated = true;
+            return;
+          }
+          seen.add(keyword);
+          keywords.push(keyword);
+          return;
+        }
+        (groups[indexes[depth]] || []).forEach(function (keyword) {
+          combine(depth + 1, parts.concat(keyword));
+        });
+      };
+      combine(0, []);
+    });
+
+    return { keywords: keywords, truncated: truncated, invalidRules: invalidRules };
+  }
+
+  function estimateCount(groups, rules, groupCount) {
+    return rules.reduce(function (total, rule) {
+      var indexes = parseRule(rule, groupCount);
+      if (!indexes) return total;
+      return total + indexes.reduce(function (product, index) {
+        return product * (groups[index] || []).length;
+      }, 1);
+    }, 0);
+  }
+
+  // size개씩 묶어 한 줄(쉼표 연결)로: [{ label, count, text }]
+  function chunkBundles(keywords, size, label) {
+    var bundles = [];
+    for (var start = 0; start < keywords.length; start += size) {
+      var bundle = keywords.slice(start, start + size);
+      bundles.push({ label: label + " " + (bundles.length + 1), count: bundle.length, text: bundle.join(",") });
+    }
+    return bundles;
+  }
+
+  return {
+    MAX_RULE_LENGTH: MAX_RULE_LENGTH,
+    MAX_KEYWORDS: MAX_KEYWORDS,
+    parseKeywords: parseKeywords,
+    parseRule: parseRule,
+    normalizeRule: normalizeRule,
+    singleRules: singleRules,
+    pairRules: pairRules,
+    tripleRules: tripleRules,
+    buildCombinations: buildCombinations,
+    estimateCount: estimateCount,
+    chunkBundles: chunkBundles,
+  };
+})();
+// KC-LOGIC-END
+</script>
+
+<script>
+// KC-XLSX-START
+// 라이브러리 없이 시트 1개짜리 .xlsx 를 만든다 (무압축 zip + inline 문자열).
+var KCXlsx = (function () {
+  var EXCEL_CELL_LIMIT = 32767;
+  var MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  var REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  var PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+  var XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+  var CRC_TABLE = (function () {
+    var table = [];
+    for (var n = 0; n < 256; n += 1) {
+      var c = n;
+      for (var k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i += 1) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function utf8(text) {
+    return new TextEncoder().encode(text);
+  }
+
+  function escapeXml(value) {
+    return String(value)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function columnName(index) {
+    var name = "";
+    var n = index + 1;
+    while (n > 0) {
+      var rest = (n - 1) % 26;
+      name = String.fromCharCode(65 + rest) + name;
+      n = Math.floor((n - 1) / 26);
+    }
+    return name;
+  }
+
+  function sheetName(name) {
+    var cleaned = String(name || "Sheet1").replace(/[\[\]:*?\/\\]/g, " ").trim().slice(0, 31);
+    return cleaned || "Sheet1";
+  }
+
+  function cellXml(value, ref, isHeader) {
+    var style = isHeader ? ' s="1"' : "";
+    if (typeof value === "number" && isFinite(value)) {
+      return '<c r="' + ref + '"' + style + "><v>" + value + "</v></c>";
+    }
+    var text = String(value == null ? "" : value);
+    if (text.length > EXCEL_CELL_LIMIT) {
+      throw new Error("엑셀 한 칸은 " + EXCEL_CELL_LIMIT + "자까지입니다. (" + ref + " 칸이 " + text.length + "자)");
+    }
+    return '<c r="' + ref + '" t="inlineStr"' + style + '><is><t xml:space="preserve">' + escapeXml(text) + "</t></is></c>";
+  }
+
+  function worksheetXml(rows, widths) {
+    var cols = (widths || []).map(function (width, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + width + '" customWidth="1"/>';
+    }).join("");
+    var body = rows.map(function (row, r) {
+      var cells = row.map(function (value, c) { return cellXml(value, columnName(c) + (r + 1), r === 0); }).join("");
+      return '<row r="' + (r + 1) + '">' + cells + "</row>";
+    }).join("");
+    return XML_HEAD + '<worksheet xmlns="' + MAIN_NS + '">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      (cols ? "<cols>" + cols + "</cols>" : "") +
+      "<sheetData>" + body + "</sheetData></worksheet>";
+  }
+
+  function packageFiles(name, rows, widths) {
+    return [
+      { name: "[Content_Types].xml", text: XML_HEAD +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        "</Types>" },
+      { name: "_rels/.rels", text: XML_HEAD + '<Relationships xmlns="' + PKG_REL_NS + '">' +
+        '<Relationship Id="rId1" Type="' + REL_NS + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", text: XML_HEAD + '<workbook xmlns="' + MAIN_NS + '" xmlns:r="' + REL_NS + '">' +
+        '<sheets><sheet name="' + escapeXml(sheetName(name)) + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: "xl/_rels/workbook.xml.rels", text: XML_HEAD + '<Relationships xmlns="' + PKG_REL_NS + '">' +
+        '<Relationship Id="rId1" Type="' + REL_NS + '/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="' + REL_NS + '/styles" Target="styles.xml"/></Relationships>' },
+      { name: "xl/styles.xml", text: XML_HEAD + '<styleSheet xmlns="' + MAIN_NS + '">' +
+        '<fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts>' +
+        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+        "</styleSheet>" },
+      { name: "xl/worksheets/sheet1.xml", text: worksheetXml(rows, widths) },
+    ];
+  }
+
+  function writeUint(view, offset, value, bytes) {
+    if (bytes === 2) view.setUint16(offset, value, true);
+    else view.setUint32(offset, value, true);
+  }
+
+  // 무압축(stored) zip
+  function zip(entries) {
+    var DOS_DATE = 33; // 1980-01-01
+    var locals = [];
+    var centrals = [];
+    var offset = 0;
+    entries.forEach(function (entry) {
+      var nameBytes = utf8(entry.name);
+      var data = utf8(entry.text);
+      var crc = crc32(data);
+      var local = new Uint8Array(30 + nameBytes.length);
+      var lv = new DataView(local.buffer);
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, DOS_DATE, 2],
+        [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nameBytes.length, 2], [28, 0, 2]]
+        .forEach(function (f) { writeUint(lv, f[0], f[1], f[2]); });
+      local.set(nameBytes, 30);
+      var central = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(central.buffer);
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, DOS_DATE, 2],
+        [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, nameBytes.length, 2], [30, 0, 2],
+        [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+        .forEach(function (f) { writeUint(cv, f[0], f[1], f[2]); });
+      central.set(nameBytes, 46);
+      locals.push(local, data);
+      centrals.push(central);
+      offset += local.length + data.length;
+    });
+    var centralSize = centrals.reduce(function (sum, part) { return sum + part.length; }, 0);
+    var end = new Uint8Array(22);
+    var ev = new DataView(end.buffer);
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, entries.length, 2], [10, entries.length, 2],
+      [12, centralSize, 4], [16, offset, 4], [20, 0, 2]]
+      .forEach(function (f) { writeUint(ev, f[0], f[1], f[2]); });
+    var parts = locals.concat(centrals, [end]);
+    var total = parts.reduce(function (sum, part) { return sum + part.length; }, 0);
+    var out = new Uint8Array(total);
+    var cursor = 0;
+    parts.forEach(function (part) { out.set(part, cursor); cursor += part.length; });
+    return out;
+  }
+
+  // rows[0] 은 머리글(굵게). 반환: Uint8Array (.xlsx)
+  function buildWorkbook(name, rows, widths) {
+    return zip(packageFiles(name, rows, widths));
+  }
+
+  return { buildWorkbook: buildWorkbook, crc32: crc32, columnName: columnName, EXCEL_CELL_LIMIT: EXCEL_CELL_LIMIT };
+})();
+// KC-XLSX-END
+</script>
+
+<script>
+(function () {
+  var STORAGE_KEY = "keyword-combiner-draft-v2";
+  var XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  var BUNDLE_LABEL = { 50: "태그용", 1000: "파워링크용" };
+  var hasServer = !!(window.google && google.script && google.script.run);
+  // 시트 메뉴로 연 화면에만 토큰이 있다. 공개 링크는 토큰이 없어 다운로드만 되고, 입력도 기억하지 않는다.
+  var ownerToken = document.body.getAttribute("data-owner-token") || "";
+  var isOwnerMode = hasServer && ownerToken.length > 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var activeId = KC_PRESETS[0].id;
+  var tabStates = {};
+
+  function preset() {
+    return KC_PRESETS.filter(function (item) { return item.id === activeId; })[0];
+  }
+
+  function groupCount() {
+    return preset().groups.length;
+  }
+
+  function freshState(item) {
+    var inputs = {};
+    item.groups.forEach(function (group, index) { inputs[index + 1] = group.keywords.join("\n"); });
+    return { inputs: inputs, selected: item.defaults.slice(), custom: [] };
+  }
+
+  function state() {
+    if (!tabStates[activeId]) tabStates[activeId] = freshState(preset());
+    return tabStates[activeId];
+  }
+
+  function isSelected(rule) {
+    return state().selected.indexOf(rule) !== -1;
+  }
+
+  function setSelected(rule, on) {
+    var current = state();
+    var without = current.selected.filter(function (item) { return item !== rule; });
+    current.selected = on ? without.concat(rule) : without;
+  }
+
+  /* ---------- 렌더링 ---------- */
+
+  function makeChip(rule, onRemove) {
+    var label = document.createElement("label");
+    label.className = "chip";
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = isSelected(rule);
+    input.addEventListener("change", function () {
+      setSelected(rule, input.checked);
+      renderRules();
+      refresh();
+    });
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(rule));
+    label.appendChild(ruleHint(rule));
+    if (onRemove) label.appendChild(removeButton(rule, onRemove));
+    return label;
+  }
+
+  // "1+3" → "지역/장소+메뉴" 같은 짧은 설명
+  function ruleHint(rule) {
+    var small = document.createElement("small");
+    var indexes = KC.parseRule(rule, groupCount()) || [];
+    small.textContent = indexes.map(function (n) { return preset().groups[n - 1].name; }).join("+");
+    return small;
+  }
+
+  function removeButton(rule, onRemove) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "remove";
+    button.setAttribute("aria-label", rule + " 규칙 삭제");
+    button.textContent = "×";
+    button.addEventListener("click", function (event) { event.preventDefault(); onRemove(rule); });
+    return button;
+  }
+
+  function renderTabs() {
+    var nav = $("tabs");
+    nav.textContent = "";
+    KC_PRESETS.forEach(function (item) {
+      var tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "tab";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(item.id === activeId));
+      tab.textContent = item.title;
+      tab.addEventListener("click", function () { switchTab(item.id); });
+      nav.appendChild(tab);
+    });
+  }
+
+  function renderGroups() {
+    var container = $("groups");
+    container.textContent = "";
+    container.style.setProperty("--cols", String(groupCount() <= 4 ? groupCount() : 3));
+    preset().groups.forEach(function (group, index) {
+      var number = index + 1;
+      var wrap = document.createElement("div");
+      wrap.className = "group";
+      var label = document.createElement("label");
+      label.htmlFor = "group" + number;
+      var badge = document.createElement("b");
+      badge.textContent = number;
+      var title = document.createElement("div");
+      title.appendChild(badge);
+      title.appendChild(document.createTextNode(group.name));
+      var count = document.createElement("span");
+      count.id = "count" + number;
+      label.appendChild(title);
+      label.appendChild(count);
+      var textarea = document.createElement("textarea");
+      textarea.id = "group" + number;
+      textarea.placeholder = group.example;
+      textarea.value = state().inputs[number] || "";
+      textarea.addEventListener("input", function () {
+        state().inputs[number] = textarea.value;
+        refresh();
+      });
+      wrap.appendChild(label);
+      wrap.appendChild(textarea);
+      container.appendChild(wrap);
+    });
+  }
+
+  function fillChips(containerId, rules, onRemove) {
+    var container = $(containerId);
+    container.textContent = "";
+    rules.forEach(function (rule) { container.appendChild(makeChip(rule, onRemove)); });
+  }
+
+  function renderRules() {
+    var n = groupCount();
+    var recommended = preset().recommended.concat(state().custom.filter(function (rule) {
+      return preset().recommended.indexOf(rule) === -1;
+    }));
+    fillChips("recommendedRules", recommended, null);
+    state().custom.forEach(function (rule, i) {
+      var chip = $("recommendedRules").children[preset().recommended.length + i];
+      if (chip) chip.appendChild(removeButton(rule, removeCustomRule));
+    });
+    fillChips("singleRules", KC.singleRules(n), null);
+    fillChips("pairRules", KC.pairRules(n), null);
+    $("pairRules").style.setProperty("--pair-cols", String(n - 1));
+    fillChips("tripleRules", KC.tripleRules(n), null);
+  }
+
+  /* ---------- 동작 ---------- */
+
+  function switchTab(id) {
+    activeId = id;
+    renderAll();
+  }
+
+  function addCustomRule() {
+    var rule = KC.normalizeRule($("customRule").value, groupCount());
+    if (!rule) {
+      showStatus("warn", "그룹 번호(1~" + groupCount() + ")를 + 로 이어서 최대 4개까지 입력하세요. 예) 1+3+2");
+      return;
+    }
+    var current = state();
+    var isKnown = preset().recommended.indexOf(rule) !== -1 || current.custom.indexOf(rule) !== -1;
+    if (!isKnown) current.custom = current.custom.concat(rule);
+    setSelected(rule, true);
+    $("customRule").value = "";
+    renderRules();
+    refresh();
+  }
+
+  function removeCustomRule(rule) {
+    var current = state();
+    current.custom = current.custom.filter(function (item) { return item !== rule; });
+    setSelected(rule, false);
+    renderRules();
+    refresh();
+  }
+
+  function readGroups() {
+    var groups = {};
+    preset().groups.forEach(function (_, index) {
+      var number = index + 1;
+      groups[number] = KC.parseKeywords(state().inputs[number]);
+      var count = $("count" + number);
+      if (count) count.textContent = groups[number].length + "개";
+    });
+    return groups;
+  }
+
+  function orderedRules() {
+    var n = groupCount();
+    var all = preset().recommended.concat(state().custom, KC.singleRules(n), KC.pairRules(n), KC.tripleRules(n));
+    var unique = all.filter(function (rule, i) { return all.indexOf(rule) === i; });
+    return unique.filter(isSelected).concat(state().selected.filter(function (rule) { return unique.indexOf(rule) === -1; }));
+  }
+
+  function chunkSize() {
+    var checked = document.querySelector('input[name="chunkSize"]:checked');
+    return checked ? Number(checked.value) : 50;
+  }
+
+  function refresh() {
+    var groups = readGroups();
+    var rules = orderedRules();
+    var estimate = KC.estimateCount(groups, rules, groupCount());
+    var bundles = Math.ceil(estimate / chunkSize());
+    $("ruleCount").textContent = "· " + rules.length + "개 선택";
+    var box = $("estimate");
+    box.textContent = "예상 최대 ";
+    var bold = document.createElement("b");
+    bold.textContent = estimate.toLocaleString("ko-KR") + "개";
+    box.appendChild(bold);
+    box.appendChild(document.createTextNode(" → " + bundles.toLocaleString("ko-KR") + "줄"));
+    saveDraft();
+  }
+
+  function showStatus(kind, message, link) {
+    var box = $("status");
+    box.className = "status show " + kind;
+    box.textContent = message;
+    if (!link) return;
+    box.appendChild(document.createTextNode(" "));
+    var anchor = document.createElement("a");
+    anchor.href = link;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.textContent = "시트 열기 →";
+    box.appendChild(anchor);
+  }
+
+  function fileName(size) {
+    var store = $("storeName").value.trim().replace(/[\\\/:*?"<>|\s]+/g, "_") || "키워드";
+    var now = new Date();
+    var date = String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+    return store + "_" + preset().title.split(" ")[0] + "_" + size + "개묶음_" + date + ".xlsx";
+  }
+
+  function saveBytes(bytes, name) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: XLSX_TYPE }));
+    var anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function download() {
+    var rules = orderedRules();
+    if (rules.length === 0) { showStatus("warn", "조합 규칙을 하나 이상 선택하세요."); return; }
+    var result = KC.buildCombinations(readGroups(), rules, {
+      groupCount: groupCount(),
+      removeSpaces: $("removeSpaces").checked,
+      dedupe: $("dedupe").checked,
+    });
+    if (result.keywords.length === 0) { showStatus("warn", "선택한 규칙에 맞는 키워드가 없습니다. 각 그룹 입력을 확인하세요."); return; }
+
+    var size = chunkSize();
+    var bundles = KC.chunkBundles(result.keywords, size, BUNDLE_LABEL[size].replace("용", ""));
+    var rows = [["묶음", "키워드 수", "키워드 (쉼표로 한 줄)"]].concat(bundles.map(function (b) { return [b.label, b.count, b.text]; }));
+    var name = fileName(size);
+    try {
+      saveBytes(KCXlsx.buildWorkbook(BUNDLE_LABEL[size] + "_" + size, rows, [12, 10, 120]), name);
+    } catch (error) {
+      showStatus("error", "엑셀 만들기 실패: " + error.message);
+      return;
+    }
+    window.__lastDownload = { name: name, rows: rows, total: result.keywords.length };
+
+    var note = result.truncated ? " (최대 " + KC.MAX_KEYWORDS.toLocaleString("ko-KR") + "개까지만)" : "";
+    var summary = name + " 다운로드 · 총 " + result.keywords.length.toLocaleString("ko-KR") + "개" + note + " → " + bundles.length + "줄";
+    var kind = result.truncated ? "warn" : "ok";
+    if (!isOwnerMode || !$("saveToSheet").checked) { showStatus(kind, summary); return; }
+    saveToSheet(result.keywords, size, summary, kind);
+  }
+
+  function saveToSheet(keywords, size, summary, kind) {
+    $("runButton").disabled = true;
+    showStatus(kind, summary + " · 구글시트에 저장 중…");
+    google.script.run
+      .withSuccessHandler(function (saved) {
+        $("runButton").disabled = false;
+        showStatus(kind, summary + " · 시트 '" + saved.sheetName + "'에 " + saved.bundles + "줄 저장.", saved.url);
+      })
+      .withFailureHandler(function (error) {
+        $("runButton").disabled = false;
+        showStatus("error", summary + " · 시트 저장 실패: " + (error && error.message ? error.message : error));
+      })
+      .writeResults({
+        token: ownerToken,
+        keywords: keywords,
+        chunkSize: size,
+        storeName: $("storeName").value,
+        presetTitle: preset().title,
+      });
+  }
+
+  /* ---------- 초안 저장 ---------- */
+
+  function saveDraft() {
+    if (!isOwnerMode) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        activeId: activeId, store: $("storeName").value, chunkSize: chunkSize(), tabs: tabStates,
+      }));
+    } catch (error) { /* 저장이 막힌 환경에서는 초안 저장만 건너뜀 */ }
+  }
+
+  function loadDraft() {
+    if (!isOwnerMode) return;
+    try {
+      var draft = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!draft) return;
+      $("storeName").value = draft.store || "";
+      var radio = document.querySelector('input[name="chunkSize"][value="' + Number(draft.chunkSize) + '"]');
+      if (radio) radio.checked = true;
+      KC_PRESETS.forEach(function (item) {
+        var saved = draft.tabs && draft.tabs[item.id];
+        if (!saved) return;
+        var n = item.groups.length;
+        var valid = function (rule) { return KC.normalizeRule(rule, n); };
+        tabStates[item.id] = {
+          inputs: saved.inputs || freshState(item).inputs,
+          selected: (saved.selected || []).map(valid).filter(Boolean),
+          custom: (saved.custom || []).map(valid).filter(Boolean),
+        };
+      });
+      if (KC_PRESETS.some(function (item) { return item.id === draft.activeId; })) activeId = draft.activeId;
+    } catch (error) { /* 손상된 초안은 무시하고 기본값으로 시작 */ }
+  }
+
+  /* ---------- 시작 ---------- */
+
+  function renderAll() {
+    renderTabs();
+    renderGroups();
+    renderRules();
+    refresh();
+  }
+
+  var actions = {
+    "download": download,
+    "add-custom": addCustomRule,
+    "defaults": function () { state().selected = preset().defaults.slice(); renderRules(); refresh(); },
+    "clear": function () { state().selected = []; renderRules(); refresh(); },
+    "reset-inputs": function () {
+      if (!confirm("이 탭의 키워드 입력을 처음 상태로 되돌릴까요?")) return;
+      state().inputs = freshState(preset()).inputs;
+      renderGroups();
+      refresh();
+    },
+  };
+
+  document.addEventListener("click", function (event) {
+    var target = event.target && event.target.closest ? event.target.closest("[data-action]") : null;
+    var action = target && actions[target.getAttribute("data-action")];
+    if (action) action();
+  });
+  $("customRule").addEventListener("keydown", function (event) { if (event.key === "Enter") addCustomRule(); });
+  $("storeName").addEventListener("input", saveDraft);
+  document.querySelectorAll('input[name="chunkSize"]').forEach(function (radio) { radio.addEventListener("change", refresh); });
+  if (!isOwnerMode) $("saveToSheetLabel").hidden = true;
+
+  loadDraft();
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
