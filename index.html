@@ -189,6 +189,7 @@
       <h2>조합 규칙 <span class="hint" id="ruleCount"></span></h2>
       <div class="head-actions">
         <button class="link" type="button" data-action="defaults">기본값</button>
+        <button class="link" type="button" data-action="select-all">모두선택</button>
         <button class="link" type="button" data-action="clear">전체해제</button>
       </div>
     </div>
@@ -242,6 +243,22 @@
 <script>
 // KC-PRESETS-START
 // 탭(프리셋)별 그룹 이름 · 기본 키워드 · 추천 조합 · 처음 체크할 조합
+// 단체주문 탭 조합식: 1 대상 · 2 단체/대량 · 3 주문방식 · 4 상품/용도 · 5 매장 지역 · 6 매장 메뉴/상품
+var GROUP_ORDER_RULES = [
+  "2",                                           // 단체
+  "1+2", "1+3", "1+4", "1+6",                    // 회사단체 · 회사배달 · 회사간식 · 회사샌드위치
+  "2+3", "2+4", "4+2", "4+3",                    // 단체배달 · 단체간식 · 간식대량 · 간식배달
+  "5+2", "5+3", "5+4", "5+6",                    // 판교단체 · 판교배달 · 판교간식 · 판교샌드위치
+  "6+2", "6+3", "6+4",                           // 샌드위치단체 · 샌드위치배달 · 샌드위치도시락
+  "1+2+3", "1+3+4", "1+3+6", "1+4+2", "1+4+3", "1+5+6", "1+6+3", // 회사단체주문 · 회사샌드위치배달 …
+  "2+6+3",                                       // 단체샌드위치주문
+  "5+1+2", "5+1+3", "5+1+4", "5+1+6",            // 판교회사단체 · 판교회사배달 …
+  "5+2+6", "5+3+4", "5+3+6", "5+4+3",            // 판교단체샌드위치 · 판교간식배달 …
+  "5+6+2", "5+6+3", "5+6+4",                     // 판교샌드위치단체 · 판교샌드위치배달 · 판교떡답례품
+  "6+2+3", "6+4+3",                              // 샌드위치단체주문 · 떡답례품주문
+  "5+6+2+3",                                     // 판교샌드위치단체주문
+];
+
 var KC_PRESETS = [
   {
     id: "brand",
@@ -273,8 +290,9 @@ var KC_PRESETS = [
       { name: "매장 지역", example: "매장에 맞게 입력\n예시)\n판교\n분당\n정자동", keywords: [] },
       { name: "매장 메뉴/상품", example: "매장에 맞게 입력\n예시)\n샌드위치\n커피\n쿠키", keywords: [] },
     ],
-    recommended: ["1+3", "1+4", "2+3", "2+4", "4+3", "5+4+3", "5+6+3", "6+2+3", "1+2+3", "1+4+3"],
-    defaults: ["1+3", "1+4", "2+3", "2+4", "4+3", "5+4+3", "6+2+3"],
+    // 단체주문 조합 전체 (처음부터 모두 선택). 예시는 대상=회사, 단체=단체, 주문=배달, 상품=간식, 지역=판교, 메뉴=샌드위치
+    recommended: GROUP_ORDER_RULES,
+    defaults: GROUP_ORDER_RULES,
   },
 ];
 // KC-PRESETS-END
@@ -405,6 +423,23 @@ var KC = (function () {
     return bundles;
   }
 
+  // 네이버 파워링크 대량 등록용: size개씩 세로 한 열 (A열 1~size행, 그다음 B열 …).
+  // 반환: 행 배열. 마지막 열이 짧으면 빈 칸은 null.
+  function columnRows(keywords, size) {
+    var columnCount = Math.ceil(keywords.length / size);
+    var rowCount = Math.min(size, keywords.length);
+    var rows = [];
+    for (var r = 0; r < rowCount; r += 1) {
+      var row = [];
+      for (var c = 0; c < columnCount; c += 1) {
+        var index = c * size + r;
+        row.push(index < keywords.length ? keywords[index] : null);
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+
   return {
     MAX_RULE_LENGTH: MAX_RULE_LENGTH,
     MAX_KEYWORDS: MAX_KEYWORDS,
@@ -417,6 +452,7 @@ var KC = (function () {
     buildCombinations: buildCombinations,
     estimateCount: estimateCount,
     chunkBundles: chunkBundles,
+    columnRows: columnRows,
   };
 })();
 // KC-LOGIC-END
@@ -489,21 +525,24 @@ var KCXlsx = (function () {
     return '<c r="' + ref + '" t="inlineStr"' + style + '><is><t xml:space="preserve">' + escapeXml(text) + "</t></is></c>";
   }
 
-  function worksheetXml(rows, widths) {
+  function worksheetXml(rows, widths, hasHeader) {
     var cols = (widths || []).map(function (width, i) {
       return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + width + '" customWidth="1"/>';
     }).join("");
     var body = rows.map(function (row, r) {
-      var cells = row.map(function (value, c) { return cellXml(value, columnName(c) + (r + 1), r === 0); }).join("");
+      var cells = row.map(function (value, c) {
+        return value == null ? "" : cellXml(value, columnName(c) + (r + 1), hasHeader && r === 0);
+      }).join("");
       return '<row r="' + (r + 1) + '">' + cells + "</row>";
     }).join("");
+    var frozenHeader = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
     return XML_HEAD + '<worksheet xmlns="' + MAIN_NS + '">' +
-      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      (hasHeader ? frozenHeader : "") +
       (cols ? "<cols>" + cols + "</cols>" : "") +
       "<sheetData>" + body + "</sheetData></worksheet>";
   }
 
-  function packageFiles(name, rows, widths) {
+  function packageFiles(name, rows, widths, hasHeader) {
     return [
       { name: "[Content_Types].xml", text: XML_HEAD +
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -528,7 +567,7 @@ var KCXlsx = (function () {
         '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
         '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
         "</styleSheet>" },
-      { name: "xl/worksheets/sheet1.xml", text: worksheetXml(rows, widths) },
+      { name: "xl/worksheets/sheet1.xml", text: worksheetXml(rows, widths, hasHeader) },
     ];
   }
 
@@ -578,9 +617,11 @@ var KCXlsx = (function () {
     return out;
   }
 
-  // rows[0] 은 머리글(굵게). 반환: Uint8Array (.xlsx)
-  function buildWorkbook(name, rows, widths) {
-    return zip(packageFiles(name, rows, widths));
+  // 기본: rows[0] 은 머리글(굵게·고정). options.header === false 면 머리글 없이 값만.
+  // null 칸은 비워 둔다. 반환: Uint8Array (.xlsx)
+  function buildWorkbook(name, rows, widths, options) {
+    var hasHeader = !(options && options.header === false);
+    return zip(packageFiles(name, rows, widths, hasHeader));
   }
 
   return { buildWorkbook: buildWorkbook, crc32: crc32, columnName: columnName, EXCEL_CELL_LIMIT: EXCEL_CELL_LIMIT };
@@ -723,12 +764,16 @@ var KCXlsx = (function () {
     rules.forEach(function (rule) { container.appendChild(makeChip(rule, onRemove)); });
   }
 
-  function renderRules() {
-    var n = groupCount();
-    var recommended = preset().recommended.concat(state().custom.filter(function (rule) {
+  // 추천 칩 + 직접 추가한 칩 (모두선택 대상)
+  function visibleRules() {
+    return preset().recommended.concat(state().custom.filter(function (rule) {
       return preset().recommended.indexOf(rule) === -1;
     }));
-    fillChips("recommendedRules", recommended, null);
+  }
+
+  function renderRules() {
+    var n = groupCount();
+    fillChips("recommendedRules", visibleRules(), null);
     state().custom.forEach(function (rule, i) {
       var chip = $("recommendedRules").children[preset().recommended.length + i];
       if (chip) chip.appendChild(removeButton(rule, removeCustomRule));
@@ -803,7 +848,7 @@ var KCXlsx = (function () {
     var bold = document.createElement("b");
     bold.textContent = estimate.toLocaleString("ko-KR") + "개";
     box.appendChild(bold);
-    box.appendChild(document.createTextNode(" → " + bundles.toLocaleString("ko-KR") + "줄"));
+    box.appendChild(document.createTextNode(" → " + bundles.toLocaleString("ko-KR") + bundleUnit(chunkSize())));
     saveDraft();
   }
 
@@ -839,6 +884,25 @@ var KCXlsx = (function () {
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
+  // 1000개(파워링크): 네이버 대량 등록 형식 — 머리글 없이 A열 1~1000행, 다음 1000개는 B열 …
+  // 50개(태그): 한 줄 = 한 묶음, 쉼표로 이어 한 칸
+  function workbookSheet(keywords, size) {
+    if (size === 1000) {
+      var rows = KC.columnRows(keywords, size);
+      var columnCount = rows.length ? rows[0].length : 0;
+      var widths = [];
+      for (var i = 0; i < columnCount; i += 1) widths.push(28);
+      return { rows: rows, widths: widths, hasHeader: false, bundleCount: columnCount };
+    }
+    var bundles = KC.chunkBundles(keywords, size, BUNDLE_LABEL[size].replace("용", ""));
+    var lines = [["묶음", "키워드 수", "키워드 (쉼표로 한 줄)"]].concat(bundles.map(function (b) { return [b.label, b.count, b.text]; }));
+    return { rows: lines, widths: [12, 10, 120], hasHeader: true, bundleCount: bundles.length };
+  }
+
+  function bundleUnit(size) {
+    return size === 1000 ? "열" : "줄";
+  }
+
   function download() {
     var rules = orderedRules();
     if (rules.length === 0) { showStatus("warn", "조합 규칙을 하나 이상 선택하세요."); return; }
@@ -850,19 +914,18 @@ var KCXlsx = (function () {
     if (result.keywords.length === 0) { showStatus("warn", "선택한 규칙에 맞는 키워드가 없습니다. 각 그룹 입력을 확인하세요."); return; }
 
     var size = chunkSize();
-    var bundles = KC.chunkBundles(result.keywords, size, BUNDLE_LABEL[size].replace("용", ""));
-    var rows = [["묶음", "키워드 수", "키워드 (쉼표로 한 줄)"]].concat(bundles.map(function (b) { return [b.label, b.count, b.text]; }));
+    var sheet = workbookSheet(result.keywords, size);
     var name = fileName(size);
     try {
-      saveBytes(KCXlsx.buildWorkbook(BUNDLE_LABEL[size] + "_" + size, rows, [12, 10, 120]), name);
+      saveBytes(KCXlsx.buildWorkbook(BUNDLE_LABEL[size] + "_" + size, sheet.rows, sheet.widths, { header: sheet.hasHeader }), name);
     } catch (error) {
       showStatus("error", "엑셀 만들기 실패: " + error.message);
       return;
     }
-    window.__lastDownload = { name: name, rows: rows, total: result.keywords.length };
+    window.__lastDownload = { name: name, rows: sheet.rows, total: result.keywords.length };
 
     var note = result.truncated ? " (최대 " + KC.MAX_KEYWORDS.toLocaleString("ko-KR") + "개까지만)" : "";
-    var summary = name + " 다운로드 · 총 " + result.keywords.length.toLocaleString("ko-KR") + "개" + note + " → " + bundles.length + "줄";
+    var summary = name + " 다운로드 · 총 " + result.keywords.length.toLocaleString("ko-KR") + "개" + note + " → " + sheet.bundleCount + bundleUnit(size);
     var kind = result.truncated ? "warn" : "ok";
     if (!isOwnerMode || !$("saveToSheet").checked) { showStatus(kind, summary); return; }
     saveToSheet(result.keywords, size, summary, kind);
@@ -936,6 +999,7 @@ var KCXlsx = (function () {
     "download": download,
     "add-custom": addCustomRule,
     "defaults": function () { state().selected = preset().defaults.slice(); renderRules(); refresh(); },
+    "select-all": function () { state().selected = visibleRules(); renderRules(); refresh(); },
     "clear": function () { state().selected = []; renderRules(); refresh(); },
     "reset-inputs": function () {
       if (!confirm("이 탭의 키워드 입력을 처음 상태로 되돌릴까요?")) return;
